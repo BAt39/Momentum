@@ -1,0 +1,4 @@
+# Core local edit beat analysis. Install into your own virtual environment.
+numpy>=2.0,<3
+# Used only by the optional Python caption fallback.
+Pillow>=11,<14
