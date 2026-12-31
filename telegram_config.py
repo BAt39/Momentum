@@ -199,19 +199,38 @@ def pair_code():
     return m.config("telegram_pair") or os.environ.get("TELEGRAM_PAIR_CODE", "")
 
 
-def model_path():
-    preferred = m.config("voice_model", "turbo")
-    for name in dict.fromkeys(
-        ("whisper-" + preferred, "whisper-turbo", "whisper-small", "whisper-base")
-    ):
-        path = m.ROOT / "models" / name
+def model_directory(name):
+    if name not in {"base", "small", "turbo"}:
+        return None
+    for root in (m.DATA.parent / "models", m.ROOT / "models"):
+        path = root / ("whisper-" + name)
         if (path / "model.bin").is_file() and (path / "tokenizer.json").is_file():
             return path
     return None
 
 
+def model_path():
+    for name in dict.fromkeys(
+        (m.config("voice_model", "turbo"), "turbo", "small", "base")
+    ):
+        path = model_directory(name)
+        if path is not None:
+            return path
+    return None
+
+
+def voice_python():
+    for path in (
+        m.ROOT / "python" / "bin" / "python3.12",
+        m.ROOT / ".venv" / "bin" / "python",
+    ):
+        if path.is_file():
+            return path
+    return None
+
+
 def built_in_voice():
-    return (m.ROOT / ".venv" / "bin" / "python").is_file() and model_path() is not None
+    return voice_python() is not None and model_path() is not None
 
 
 def voice_available():
@@ -258,7 +277,7 @@ def status():
         "voice_models": [
             name
             for name in ("base", "small", "turbo")
-            if (m.ROOT / "models" / ("whisper-" + name) / "model.bin").is_file()
+            if model_directory(name) is not None
         ],
     }
 

@@ -71,7 +71,7 @@ class Test(unittest.TestCase):
         self.assertEqual(old, m.state()["entries"][0]["completed"])
         ui.dispatch(cb(123, "due:" + eid + ":tomorrow"), api, is_owner, process)
         self.assertNotEqual(m.state()["entries"][0]["due"], m.today())
-        p = m.new_project("The Hunt Begins")
+        p = m.new_project("Studio")
         ui.dispatch(cb(123, "assign:" + eid + ":" + p["id"]), api, is_owner, process)
         self.assertEqual(m.state()["entries"][0]["project"], p["id"])
         pic = msg(

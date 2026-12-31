@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.9.52-beta.1
+
+First private macOS distribution.
+
+### Workspace
+- Native dark and light appearances, localized English and Russian UI.
+- Task priorities and recurring routines, notes, calendar, focus and daily recap.
+- Optional Telegram capture with English branding and interface-language synchronization.
+
+### Packaging
+- Apple Silicon macOS 26+ DMG, with a portable local Python backend.
+- Clean workspace on first launch, personal data stored outside the app.
+- Source build script, installation guide, English native screenshots and SHA-256 checksum.
+
+### Security
+- Authenticated loopback API, CSRF checks and path-scoped media access.
+- Attachment containment, restricted FFmpeg inputs, request limits and private data permissions.
+- Repository cleaned of personal files, media, credentials, history and build artifacts.
+
+### Known limitations
+- Ad-hoc signed; not Apple-notarized.
+- Video editing/export requires an installed FFmpeg/ffprobe. Dictation models are optional and not bundled.
+- X API sign-in remains disabled. Experimental Canvas and progress maps can be enabled in settings.
+- No claims of independent penetration testing or comprehensive vulnerability coverage.

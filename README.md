@@ -44,9 +44,17 @@ Momentum is a native personal workspace designed around one thing: making progre
 - **Daily recap.** Complete tasks, reveal your earned recap, use your own soundtrack and footage, or export the result.
 - **Your data, your computer.** A local SQLite workspace with a loopback-only authenticated API. No account is required for basic use.
 
-## Build the beta
+## Install Momentum
 
-This is a **source beta**, not yet a signed/notarized downloadable installer. Current target: Apple Silicon Mac, macOS 26+, Xcode Command Line Tools, Python 3.12, FFmpeg and ffprobe. The initial workspace contains no personal media or bundled speech model.
+**[Download the macOS beta (DMG)](https://github.com/BAt39/Momentum/releases/tag/v0.9.52-beta.1)** · Apple Silicon · macOS 26+
+
+Open the disk image, drag Momentum into Applications, then launch it. The installer includes the local Python backend and starts with an empty workspace. The private beta is ad-hoc signed, not Apple-notarized. macOS may require approval in Privacy & Security.
+
+Video editing and export require FFmpeg/ffprobe (Homebrew supported). Offline dictation additionally needs a compatible local Whisper model. No private media or model weights are bundled.
+
+## Build from source
+
+For developers: Apple Silicon Mac, macOS 26+, Xcode Command Line Tools, Python 3.12, FFmpeg and ffprobe.
 
 From the repository folder:
 
@@ -58,12 +66,12 @@ python3.12 -m venv .venv
 open Momentum.app
 ```
 
-Keep the app in its checkout directory for this beta. The native app starts its own local server if needed; the data folder is created on first run. For Telegram to receive messages while the app is closed, the local backend must remain running. No cloud relay or shared hosting is provided.
+The source build runs from its checkout directory. The DMG build runs from Applications and stores its private workspace in `~/Library/Application Support/Momentum/data`. For Telegram to receive messages while the app is closed, the local backend must remain running. No cloud relay or shared hosting is provided.
 
 ### Optional connections
 
 1. **Telegram:** Create your own bot in BotFather. Open Momentum Settings → Connections. Enter your bot token and complete the private owner pairing. The setup applies Momentum branding.
-2. **Voice:** Install optional requirements from `requirements-voice.txt`, and place an authorized local CTranslate2 Whisper model under `models/whisper-small/` (or configure a local path). No model is downloaded automatically.
+2. **Voice:** Install optional requirements from `requirements-voice.txt`, and place an authorized local CTranslate2 Whisper model under `models/whisper-small/` for the source build, or `~/Library/Application Support/Momentum/models/whisper-small/` for the installed app. No model is downloaded automatically.
 3. **Calendar & reminders:** Grant the requested macOS permissions and select your personal calendars/lists.
 4. **Media:** Import local files you have rights to use. Spotify links are bookmarks, not downloads. You supply both footage and audio.
 5. **X:** Paid API sign-in is disabled in this beta; direct connection is marked as coming soon.
@@ -88,6 +96,10 @@ To run the smoke and security suite with synthetic data:
 ```bash
 ./scripts/test-beta.sh
 ```
+
+## Releases
+
+See [releases](https://github.com/BAt39/Momentum/releases) and [changelog](CHANGELOG.md). DMG files and checksums are attached to each beta release.
 
 ## Status
 

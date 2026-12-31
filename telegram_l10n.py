@@ -167,7 +167,7 @@ _TABLE = r"""Задача	Task
 Momentum · Итоги	Momentum · Recap
 Не удалось передать видео. Открой библиотеку в Momentum.	Couldn't send the video. Open the library in Momentum.
 Momentum подключён. /today • /projects • /inbox • /help	Momentum connected. /today • /projects • /inbox • /help
-Напиши или надиктуй задачу, идею или заметку. Фото можно отправить с подписью.\n/today — задачи дня\n/projects — проекты\n/inbox — неразобранное\n/done ID — выполнено\n/project Название — создать проект\nПример: «Сегодня сделать уроки; идея для The Hunt Begins: новый моб»	Type or dictate a task, idea or note. Photos can have captions.\n/today — daily tasks\n/projects — projects\n/inbox — unsorted captures\n/done ID — complete a task\n/project Name — create a project\nExample: Today finish homework; idea for The Hunt Begins: new creature
+Напиши или надиктуй задачу, идею или заметку. Фото можно отправить с подписью.\n/today — задачи дня\n/projects — проекты\n/inbox — неразобранное\n/done ID — выполнено\n/project Название — создать проект\nПример: «Сегодня сделать уроки; идея для Studio: новая функция»	Type or dictate a task, idea or note. Photos can have captions.\n/today — daily tasks\n/projects — projects\n/inbox — unsorted captures\n/done ID — complete a task\n/project Name — create a project\nExample: Today finish homework; idea for Studio: new feature
 /project Название	/project Name
 Проект: 	Project:\s
 Проекты\n	Projects\n

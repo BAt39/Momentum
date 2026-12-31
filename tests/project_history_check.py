@@ -10,7 +10,7 @@ import momentum as m, project_history as h
 class Test(unittest.TestCase):
     def test_versions_and_audit(self):
         m.init()
-        p = m.new_project("The Hunt Begins")
+        p = m.new_project("Studio")
         q = m.new_project("Study")
         old = m.add_entry(
             {"kind": "idea", "title": "Existing idea", "project": p["id"]}

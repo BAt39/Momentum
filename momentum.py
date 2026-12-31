@@ -958,10 +958,6 @@ def route(
                 for x in p.get("aliases", "").split(",")
                 if x.strip()
             ]
-            if p["name"].lower() == "the hunt begins":
-                terms += [
-                    (1, x) for x in ("thb", "майнкрафт", "minecraft", "мой мод", "мод")
-                ]
             for rank, term in terms:
                 if re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", low):
                     matches.append((rank, len(term), p["id"]))
@@ -1596,9 +1592,7 @@ class Handler(BaseHTTPRequestHandler):
                     model = d["voice_model"]
                     if (
                         model not in {"base", "small", "turbo"}
-                        or not (
-                            ROOT / "models" / ("whisper-" + model) / "model.bin"
-                        ).is_file()
+                        or __import__("telegram_config").model_directory(model) is None
                     ):
                         raise ValueError("Модель не установлена")
                     set_config("voice_model", model)

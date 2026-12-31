@@ -10,8 +10,8 @@ import momentum as m
 class TitleTest(unittest.TestCase):
     def test_original_and_title(self):
         m.init()
-        p = m.new_project("The Hunt Begins")
-        raw = "Сегодня выучить двадцать английских слов, завтра подготовить план проекта; идея для The Hunt Begins: улучшить звуки пещер."
+        p = m.new_project("Studio")
+        raw = "Сегодня выучить двадцать английских слов, завтра подготовить план проекта; идея для Studio: улучшить звуки пещер."
         es = m.route(raw)
         self.assertEqual(len(es), 3)
         self.assertEqual(es[0]["title"], "Выучить двадцать английских слов")

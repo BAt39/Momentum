@@ -62,9 +62,7 @@ params = dict(
     beam_size=5,
     condition_on_previous_text=False,
     temperature=0.0,
-    initial_prompt=os.environ.get(
-        "MOMENTUM_VOICE_PROMPT", "Momentum, The Hunt Begins."
-    )[:300],
+    initial_prompt=os.environ.get("MOMENTUM_VOICE_PROMPT", "Momentum.")[:300],
     language=None if lang == "auto" else lang,
 )
 segments, _ = model.transcribe(waveform, **params)

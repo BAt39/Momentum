@@ -12,10 +12,20 @@ import UniformTypeIdentifiers
 #else
   let baseURL = URL(string: "http://127.0.0.1:8765")!
 #endif
+let packagedRuntime: URL? = {
+  guard let resources = Bundle.main.resourceURL else { return nil }
+  let candidate = resources.appendingPathComponent("runtime", isDirectory: true)
+  return FileManager.default.fileExists(
+    atPath: candidate.appendingPathComponent("momentum.py").path)
+    ? candidate : nil
+}()
 let rootDir =
-  Bundle.main.bundleURL.pathExtension == "app"
-  ? Bundle.main.bundleURL.deletingLastPathComponent()
-  : URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+  packagedRuntime
+  ?? (Bundle.main.bundleURL.pathExtension == "app"
+    ? Bundle.main.bundleURL.deletingLastPathComponent()
+    : URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
+let userDataDirectory = FileManager.default.homeDirectoryForCurrentUser
+  .appendingPathComponent("Library/Application Support/Momentum/data", isDirectory: true)
 let momentumThemeKey = "momentum.appearance.theme.v1"
 func momentumThemeColor(_ dark: String, _ light: String) -> Color {
   Color(nsColor: momentumThemeNSColor(dark, light))
@@ -512,6 +522,7 @@ struct RecapRenderJob: Codable {
       return
     }
     let paths = [
+      rootDir.appendingPathComponent("python/bin/python3.12").path,
       rootDir.appendingPathComponent(".venv/bin/python").path,
       FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
         ".local/bin/python3.12"
@@ -526,6 +537,13 @@ struct RecapRenderJob: Codable {
     p.currentDirectoryURL = rootDir
     var env = ProcessInfo.processInfo.environment
     env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + (env["PATH"] ?? "")
+    env["MOMENTUM_TZ"] = TimeZone.current.identifier
+    if let runtime = packagedRuntime {
+      env["MOMENTUM_DATA"] = userDataDirectory.path
+      env["PYTHONHOME"] = runtime.appendingPathComponent("python").path
+      env["PYTHONDONTWRITEBYTECODE"] = "1"
+      env.removeValue(forKey: "PYTHONPATH")
+    }
     p.environment = env
     p.standardOutput = FileHandle.nullDevice
     p.standardError = FileHandle.nullDevice

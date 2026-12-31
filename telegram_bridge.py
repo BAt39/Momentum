@@ -128,7 +128,7 @@ def transcribe(att):
     if command:
         args = shlex.split(command)
     elif tc.built_in_voice():
-        args = [str(m.ROOT / ".venv" / "bin" / "python"), str(m.ROOT / "transcribe.py")]
+        args = [str(tc.voice_python()), str(m.ROOT / "transcribe.py")]
     else:
         return ""
     args.append(str(m.safe_data_file("files", att["attachment"])))
@@ -146,9 +146,11 @@ def transcribe(att):
             str(tc.model_path() or m.ROOT / "models" / "whisper-base"),
         ),
         MOMENTUM_VOICE_LANGUAGE=m.config("voice_language", "ru"),
-        MOMENTUM_VOICE_PROMPT="Momentum, The Hunt Begins. "
+        MOMENTUM_VOICE_PROMPT="Momentum. "
         + ", ".join(p["name"] for p in m.projects())[:300],
     )
+    if (m.ROOT / "python" / "bin" / "python3.12").is_file():
+        env["PYTHONHOME"] = str(m.ROOT / "python")
     result = subprocess.run(
         args, capture_output=True, text=True, timeout=240, check=True, env=env
     )
@@ -187,7 +189,7 @@ def process(msg, send=reply, fetch=download, stt=transcribe):
         return send(
             chat,
             tr(
-                "Напиши или надиктуй задачу, идею или заметку. Фото можно отправить с подписью.\n/today — задачи дня\n/projects — проекты\n/inbox — неразобранное\n/done ID — выполнено\n/project Название — создать проект\nПример: «Сегодня сделать уроки; идея для The Hunt Begins: новый моб»"
+                "Напиши или надиктуй задачу, идею или заметку. Фото можно отправить с подписью.\n/today — задачи дня\n/projects — проекты\n/inbox — неразобранное\n/done ID — выполнено\n/project Название — создать проект\nПример: «Сегодня сделать уроки; идея для Studio: новая функция»"
             ),
         )
     s = m.state()
