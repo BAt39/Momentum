@@ -13,6 +13,10 @@
 
 Momentum is a native personal workspace designed around one thing: making progress feel real. Plan your day, capture an idea before it disappears, focus on what matters, and unlock your daily recap by doing the work.
 
+<p align="center">
+  <img src="docs/images/today.png" alt="Momentum Today in dark mode" width="100%">
+</p>
+
 ## One workspace. Less noise.
 
 | Plan | Capture | Focus |
@@ -24,7 +28,13 @@ Momentum is a native personal workspace designed around one thing: making progre
   <img src="docs/images/focus.png" width="30%" alt="Native focus timer">
 </p>
 
-<sub>Native UI previews using demonstration data. Russian and English interfaces are available.</sub>
+<sub>Native UI previews using demonstration data. English interface shown. Russian is also available.</sub>
+
+<details>
+<summary>Light appearance</summary>
+
+<img src="docs/images/today-light.png" alt="Momentum Today in light mode" width="100%">
+</details>
 
 ### Your workflow, wherever you are
 
