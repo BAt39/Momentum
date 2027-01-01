@@ -2,6 +2,7 @@ import AVKit
 import AppKit
 import Charts
 import CryptoKit
+import CoreImage
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -457,6 +458,7 @@ struct DailyRecapScreen: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var cardReveal = 1.0
   @State private var rewardPoster: NSImage?
+  @State private var rewardBlurPoster: NSImage?
   @State private var videoOnly = false
   @AppStorage("momentum.recap.presentation.openedDays.v1") private var openedDays = ""
   @AppStorage("momentum.recap.presentation.resetOnce.v1") private var resetOnce = ""
@@ -520,7 +522,9 @@ struct DailyRecapScreen: View {
     openedDays = RewardPresentation.record(openedDays, day: report.date)
   }
   private func revealCard() {
-    withAnimation(.linear(duration: reduceMotion ? 0.10 : 1.15)) { cardReveal = 1 }
+    withAnimation(
+      reduceMotion ? .easeOut(duration: 0.10) : .timingCurve(0.39, 0.0, 0.25, 1.0, duration: 1.55)
+    ) { cardReveal = 1 }
   }
   var reportKey: String {
     let d = dayString(day)
@@ -799,7 +803,7 @@ struct DailyRecapScreen: View {
                 .secondary)
             }
             InlineRewardCard(
-              r: r, clip: clip, poster: rewardPoster, earned: rewardEarned, opened: rewardOpen,
+              r: r, clip: clip, poster: rewardPoster, blurPoster: rewardBlurPoster, earned: rewardEarned, opened: rewardOpen,
               progress: cardReveal, muted: muted, paused: paused, videoOnly: videoOnly,
               action: goToTasks, unlock: { openReward(r) })
             if rewardOpen { rerollControls }
@@ -879,6 +883,7 @@ struct DailyRecapScreen: View {
     }.onChange(of: dayString(day)) { _, _ in
       selectedClipID = nil
       rewardPoster = nil
+      rewardBlurPoster = nil
       videoOnly = false
       cardReveal = 1
       paused = false
@@ -888,13 +893,14 @@ struct DailyRecapScreen: View {
       do { try await Task.sleep(for: .milliseconds(75)) } catch { return }
       guard !Task.isCancelled, rewardOpen else { return }
       revealCard()
-      do { try await Task.sleep(for: .milliseconds(reduceMotion ? 130 : 1190)) } catch { return }
+      do { try await Task.sleep(for: .milliseconds(reduceMotion ? 130 : 1590)) } catch { return }
       guard !Task.isCancelled, rewardOpen else { return }
       paused = false
     }
     .task(id: earnedClip?.id) {
       guard let clip = earnedClip else {
         rewardPoster = nil
+        rewardBlurPoster = nil
         return
       }
       let gen = AVAssetImageGenerator(asset: AVURLAsset(url: clipPlaybackURL(clip)))
@@ -902,6 +908,7 @@ struct DailyRecapScreen: View {
       gen.maximumSize = CGSize(width: 960, height: 540)
       if let image = try? await gen.image(at: .zero), !Task.isCancelled, earnedClip?.id == clip.id {
         rewardPoster = NSImage(cgImage: image.image, size: .zero)
+        rewardBlurPoster = RewardPosterBlur.make(image.image)
       }
     }.onChange(of: job?.clip?.id) { _, v in
       if v != nil {
@@ -1055,17 +1062,16 @@ enum RewardPresentation {
   }
 }
 private func rewardText(_ ru: String, _ en: String) -> String { momentumIsEnglish() ? en : ru }
-// A stable particle field, not regenerated randomness per frame. A radial
-// pressure pulse travels across three depth layers. Each particle lifts,
-// enlarges slightly, drifts tangentially and leaves along its own radial ray.
-// One shared travelling front for both the blur mask and the particle field.
-// Wavy angular profile is identical in each: no independent delay or circle.
+// A single irregular pressure front for the blur and all dust depths.
+// The distance is radial, but a grain's original pixel and the mask share
+// exactly the same angular profile. Depth changes flight, not its release.
 enum RewardWaveFront {
   static func profile(_ angle: Double) -> Double {
-    1 + 0.105 * sin(5 * angle + 0.3) + 0.055 * sin(9 * angle - 0.8) + 0.035 * sin(3 * angle + 1.9)
+    1 + 0.10 * sin(5 * angle + 0.3) + 0.062 * sin(9 * angle - 0.8)
+      + 0.038 * sin(3 * angle + 1.9) + 0.015 * sin(14 * angle + 0.2)
   }
   static func scale(_ size: CGSize) -> Double {
-    max(1, hypot(Double(size.width / 2), Double(size.height / 2))) * 1.68
+    max(1, hypot(Double(size.width / 2), Double(size.height / 2))) * 1.65
   }
   static func arrival(_ point: CGPoint, size: CGSize) -> Double {
     let dx = Double(point.x - size.width / 2)
@@ -1086,93 +1092,184 @@ enum RewardWaveFront {
     return path
   }
 }
-struct RewardWaveParticle {
+
+private struct RewardDustSeed {
+  let x: Double
+  let y: Double
+  let depth: Double
+  let phase: Double
+  let intensity: Double
+  let size: Double
+  let shape: Double
+  let tone: Int
+  let ribbon: Bool
+
+  // Keep the distribution fixed across SwiftUI updates. A uniform field
+  // mixed with two wisps is deliberate: no rows, noisy flicker or tiling.
+  static let field: [Self] = {
+    var state: UInt32 = 4419
+    func random() -> Double {
+      state = state &* 1_664_525 &+ 1_013_904_223
+      return Double(state) / 4_294_967_296
+    }
+    return (0..<3_600).map { _ in
+      let ribbon = random() < 0.34
+      let rawX = random(), rawY = random()
+      let phase = random() * 2 * Double.pi
+      let depth = pow(random(), 1.7)
+      let gaussian = sqrt(-2 * log(max(0.015, rawY))) * cos(phase)
+      let track = random() < 0.5 ? 0.34 : 0.70
+      let curvedY = track + 0.10 * sin(rawX * 8 + track * 9)
+        + 0.045 * sin(rawX * 19 - track * 4) + gaussian * 0.045
+      let tint = random()
+      let tone = tint < 0.24 ? 0 : tint < 0.48 ? 1 : tint < 0.73 ? 2
+        : tint < 0.91 ? 3 : tint < 0.985 ? 4 : 5
+      return Self(
+        x: rawX, y: ribbon ? min(1.02, max(-0.02, curvedY)) : rawY, depth: depth,
+        phase: phase, intensity: pow(random(), 1.45), size: random(), shape: random(),
+        tone: tone, ribbon: ribbon)
+    }
+  }()
+}
+
+private struct RewardDustGrain {
   let point: CGPoint
-  let diameter: CGFloat
+  let width: CGFloat
+  let height: CGFloat
   let alpha: Double
-  let glow: Double
-  let warmth: Double
-  static func sample(row: Int, col: Int, size: CGSize, step: CGFloat, progress: Double)
-    -> RewardWaveParticle
+  let halo: Double
+  let angle: Double
+  let tone: Int
+
+  static func sample(_ seed: RewardDustSeed, size: CGSize, progress: Double, time: Double)
+    -> Self
   {
-    let hash = (row * 71 + col * 137 + row * col * 17) % 97
-    let seed = Double(hash) / 96
-    let center = CGPoint(x: size.width / 2, y: size.height / 2)
-    let x = CGFloat(col) * step + CGFloat(hash % 5) - 2
-    let y = CGFloat(row) * step + CGFloat(hash % 3) - 1
-    let dx = Double(x - center.x)
-    let dy = Double(y - center.y)
-    let radius = max(1, hypot(dx, dy))
-    let maxRadius = max(1, hypot(Double(center.x), Double(center.y)))
-    let depth = Double((hash * 13) % 31) / 30
-    let base = hash % 4 == 0 ? 2.15 : 1.25
-    let initialAlpha =
-      0.065 + Double(hash % 9) * 0.012 + 0.025 * (sin(Double(col) * 0.07 + Double(row) * 0.11) + 1)
-    let p = max(0, min(1, progress))
-    // The particle leaves exactly when the same wavy mask reaches its
-    // original pixel. Depth alters flight only, not the departure time.
-    let delay = RewardWaveFront.arrival(CGPoint(x: x, y: y), size: size)
-    let t = max(0, min(1, (p - delay) / 0.26))
-    let pulse = sin(Double.pi * t)
-    let acceleration = t * t * (0.78 + 0.22 * t)
-    let nx = dx / radius
-    let ny = dy / radius
-    let expansion = maxRadius * (0.49 + 0.42 * seed) * acceleration
-    let lift = pulse * (0.20 + 0.75 * depth)
-    let perspective = 1 + 0.28 * lift
-    let tangent = pulse * maxRadius * 0.028 * sin(Double(hash) * 0.91)
-    let px = Double(center.x) + (dx + nx * expansion - ny * tangent) * perspective
-    let py = Double(center.y) + (dy + ny * expansion + nx * tangent) * perspective
-    let arrival = pow(max(0, 1 - t), 0.72)
-    let waveLight = pulse * (0.26 + depth * 0.56)
-    let alpha = p >= 1 ? 0 : min(0.86, (initialAlpha + waveLight) * arrival)
-    let diameter = CGFloat(
-      max(0.5, base * (1 + 1.85 * pulse * depth) * (1 + 0.36 * lift) * (1 - 0.38 * t)))
-    return .init(
-      point: CGPoint(x: px, y: py), diameter: diameter, alpha: alpha, glow: pulse * depth * arrival,
-      warmth: pulse)
+    let cx = Double(size.width / 2), cy = Double(size.height / 2)
+    let near = pow(seed.depth, 1.8)
+    let foreground = pow(seed.depth, 7)
+    let eddy = seed.x * 6.4 + seed.y * 4.1 + time * 0.22
+    let air = seed.ribbon ? 1.18 : 1.0
+    // Tiny, bounded idle airflow continues seamlessly when the user clicks.
+    // These are also the precise starting points used for mask arrival.
+    let x = seed.x * Double(size.width)
+      + air * (2.1 + near * 6) * sin(eddy + seed.phase)
+    let y = seed.y * Double(size.height)
+      + air * (1.7 + near * 5) * cos(eddy * 0.87 + seed.phase)
+    let origin = CGPoint(x: x, y: y)
+    let dx = x - cx, dy = y - cy
+    let radial = max(0.001, hypot(dx, dy))
+    let maxRadius = max(1, hypot(cx, cy))
+    let nx = dx / radial, ny = dy / radial
+    let arrival = RewardWaveFront.arrival(origin, size: size)
+    let flight = max(0, min(1, (progress - arrival) / 0.245))
+    let wave = sin(Double.pi * flight)
+    let pressure = 0.5 - 0.5 * cos(Double.pi * flight)
+    let perspective = 1 + wave * (0.10 + near * 0.36)
+    let push = maxRadius * (0.24 + near * 0.55 + seed.size * 0.20) * pressure
+    let curl = maxRadius * wave * (0.026 + near * 0.065)
+      * sin(seed.phase + atan2(dy, dx) * 3)
+    let px = cx + (dx + nx * push - ny * curl) * perspective
+    let py = cy + (dy + ny * push + nx * curl) * perspective
+    let flicker = 0.91 + 0.09 * sin(time * 0.48 + seed.phase)
+    let brightness = (0.22 + 0.37 * near + 0.35 * seed.intensity) * flicker
+      * (seed.ribbon ? 1.22 : 0.94)
+    let fade = pow(max(0, 1 - flight), 1.05) * max(0, min(1, (1 - progress) / 0.10))
+    let alpha = min(0.94, (brightness + wave * (0.12 + near * 0.45)) * fade)
+    let base = (0.85 + near * 1.25 + foreground * 1.25 + seed.size * 0.85)
+      * (0.78 + seed.intensity * 0.30)
+    let diameter = max(0.45, base * (1 + near * wave * 0.96) * (1 - 0.30 * flight))
+    let stretch = max(0, (seed.shape - 0.73) / 0.27)
+    let streak = 1 + stretch * (0.35 + wave * (0.72 + near * 0.44))
+    return Self(
+      point: CGPoint(x: px, y: py), width: CGFloat(diameter * streak),
+      height: CGFloat(diameter * (1 - 0.32 * stretch)), alpha: alpha,
+      halo: min(0.52, (0.18 + 0.31 * near + 0.25 * wave) * alpha),
+      angle: flight > 0 ? atan2(dy, dx) + 0.26 * sin(seed.phase) : -0.5 + 0.6 * sin(seed.phase),
+      tone: seed.tone)
   }
 }
+
 struct RewardVeil: View, Animatable {
   var progress: Double = 0
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var animatableData: Double {
     get { progress }
     set { progress = newValue }
   }
-  var body: some View {
+  // Match the site's green dust, including occasional mint and muted amber.
+  private static let palette = [
+    Color(red: 0.17, green: 0.43, blue: 0.27),
+    Color(red: 0.25, green: 0.68, blue: 0.43),
+    Color(red: 0.46, green: 0.86, blue: 0.61),
+    Color(red: 0.80, green: 0.98, blue: 0.79),
+    Color(red: 0.27, green: 0.78, blue: 0.70),
+    Color(red: 0.83, green: 0.88, blue: 0.47),
+  ]
+  private func ellipse(_ point: CGPoint, width: CGFloat, height: CGFloat, angle: Double) -> Path {
+    let shape = Path(ellipseIn: CGRect(x: -width / 2, y: -height / 2, width: width, height: height))
+    return shape.applying(
+      CGAffineTransform(rotationAngle: angle).concatenating(
+        CGAffineTransform(translationX: point.x, y: point.y)))
+  }
+  private func field(time: Double) -> some View {
     Canvas { context, size in
       guard size.width > 0, size.height > 0, progress < 1 else { return }
-      let step = max(7.5, min(9.5, size.width / 115))
-      let cols = Int(size.width / step) + 1
-      let rows = Int(size.height / step) + 1
-      for row in 0..<rows {
-        for col in 0..<cols {
-          let p = RewardWaveParticle.sample(
-            row: row, col: col, size: size, step: step, progress: progress)
-          guard p.alpha > 0.008, p.point.x > -12, p.point.x < size.width + 12, p.point.y > -12,
-            p.point.y < size.height + 12
-          else { continue }
-          let d = p.diameter
-          let color = p.warmth > 0.48 ? reportGreen : Color.white
-          if p.glow > 0.34 {
-            let halo = d * 2.35
-            context.fill(
-              Path(
-                ellipseIn: CGRect(
-                  x: p.point.x - halo / 2, y: p.point.y - halo / 2, width: halo, height: halo)),
-              with: .color(color.opacity(p.glow * 0.14)))
-          }
-          context.fill(
-            Path(
-              ellipseIn: CGRect(x: p.point.x - d / 2, y: p.point.y - d / 2, width: d, height: d)),
-            with: .color(color.opacity(p.alpha)))
+      let p = reduceMotion ? 0 : max(0, min(1, progress))
+      let fade = reduceMotion ? max(0, 1 - progress) : 1
+      let count = min(RewardDustSeed.field.count, max(700, Int(size.width * size.height / 124)))
+      // Batch by colour + luminance. At most 180 draws, rather than thousands
+      // of individual glow effects; no offscreen bloom or raster pass per grain.
+      let bins = 10
+      var halos = Array(repeating: Path(), count: Self.palette.count * bins)
+      var haze = Array(repeating: Path(), count: Self.palette.count * bins)
+      var cores = Array(repeating: Path(), count: Self.palette.count * bins)
+      for seed in RewardDustSeed.field.prefix(count) {
+        let grain = RewardDustGrain.sample(seed, size: size, progress: p, time: time)
+        guard grain.alpha > 0.025, grain.point.x > -12, grain.point.x < size.width + 12,
+          grain.point.y > -12, grain.point.y < size.height + 12
+        else { continue }
+        let coreBin = min(bins - 1, Int(grain.alpha * Double(bins)))
+        cores[grain.tone * bins + coreBin].addPath(
+          ellipse(grain.point, width: grain.width, height: grain.height, angle: grain.angle))
+        if grain.halo > 0.055 {
+          let haloBin = min(bins - 1, Int(grain.halo * Double(bins)))
+          halos[grain.tone * bins + haloBin].addPath(
+            ellipse(grain.point, width: grain.width * 1.9, height: grain.height * 1.9,
+                    angle: grain.angle))
+          haze[grain.tone * bins + haloBin].addPath(
+            ellipse(grain.point, width: grain.width * 3.1, height: grain.height * 3.1,
+                    angle: grain.angle))
         }
       }
-    }.allowsHitTesting(false)
+      for tone in Self.palette.indices {
+        for bin in 0..<bins {
+          let index = tone * bins + bin
+          let opacity = (Double(bin) + 0.5) / Double(bins) * fade
+          if !haze[index].isEmpty {
+            context.fill(haze[index], with: .color(Self.palette[tone].opacity(opacity * 0.08)))
+          }
+          if !halos[index].isEmpty {
+            context.fill(halos[index], with: .color(Self.palette[tone].opacity(opacity * 0.21)))
+          }
+          if !cores[index].isEmpty {
+            context.fill(cores[index], with: .color(Self.palette[tone].opacity(opacity)))
+          }
+        }
+      }
+    }
+  }
+  var body: some View {
+    // One persistent canvas follows the same timebase through lock + reveal.
+    // Stop updating completely after reveal; no idle work behind live video.
+    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || progress >= 1)) {
+      timeline in
+      field(time: reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate)
+    }.allowsHitTesting(false).accessibilityHidden(true)
   }
 }
-// The same expanding wave reveals the image behind the scattering points.
-// Feathered radius: no hard edge or separate window.
+
+// The pressure front cuts through the blur, not the live native video layer.
+// Feather only the moving boundary; both mask and dust use RewardWaveFront.
 struct RewardWaveMask: View, Animatable {
   var progress: Double
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1190,11 +1287,8 @@ struct RewardWaveMask: View, Animatable {
     } else {
       Canvas { context, size in
         let front = RewardWaveFront.scale(size) * progress
-        let feather = max(5.0, min(9.0, Double(size.width) * 0.009))
-        // Feather only the moving front, not the outer card edges.
-        // All contours derive from exactly the same angular profile.
-        let inner = max(0, front - feather)
-        let outer = front + feather
+        let feather = max(7.0, min(15.0, Double(size.width) * 0.013))
+        let inner = max(0, front - feather), outer = front + feather
         var exterior = Path(CGRect(origin: .zero, size: size))
         exterior.addPath(RewardWaveFront.contour(size: size, radius: outer))
         context.fill(exterior, with: .color(.white), style: FillStyle(eoFill: true))
@@ -1205,9 +1299,42 @@ struct RewardWaveMask: View, Animatable {
           var band = RewardWaveFront.contour(size: size, radius: inner + (outer - inner) * t1)
           band.addPath(RewardWaveFront.contour(size: size, radius: inner + (outer - inner) * t0))
           let t = (t0 + t1) / 2
-          let alpha = t * t * (3 - 2 * t)
-          context.fill(band, with: .color(.white.opacity(alpha)), style: FillStyle(eoFill: true))
+          context.fill(band, with: .color(.white.opacity(t * t * (3 - 2 * t))),
+            style: FillStyle(eoFill: true))
         }
+      }
+    }
+  }
+}
+
+// Generate the blur once from the already-gated still. A cached opaque
+// surface cannot double the live stats, even while the feather passes a label.
+enum RewardPosterBlur {
+  private static let context = CIContext(options: [.cacheIntermediates: false])
+  static func make(_ image: CGImage) -> NSImage? {
+    let source = CIImage(cgImage: image)
+    let radius = max(10, min(30, source.extent.width / 34))
+    let blurred = source.clampedToExtent()
+      .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: radius])
+      .cropped(to: source.extent)
+    guard let result = context.createCGImage(blurred, from: source.extent) else { return nil }
+    return NSImage(cgImage: result, size: .zero)
+  }
+}
+private struct LockedRewardSurface: View {
+  let poster: NSImage?
+  var body: some View {
+    GeometryReader { geo in
+      ZStack {
+        Color(hex: "101513")
+        if let poster {
+          Image(nsImage: poster).resizable().scaledToFill().frame(
+            width: geo.size.width, height: geo.size.height
+          ).opacity(0.34).clipped()
+        }
+        LinearGradient(
+          colors: [.black.opacity(0.60), Color.black.opacity(0.12), .black.opacity(0.62)],
+          startPoint: .topLeading, endPoint: .bottomTrailing)
       }
     }
   }
@@ -1217,22 +1344,9 @@ struct LockedRecapReward: View {
   var earned: Bool = false
   var action: () -> Void
   var unlock: () -> Void = {}
-  var poster: NSImage? = nil
   var body: some View {
     GeometryReader { geo in
-      ZStack {
-        Color(hex: "101513")
-        if earned, let poster {
-          Image(nsImage: poster).resizable().scaledToFill().frame(
-            width: geo.size.width, height: geo.size.height
-          )
-          .drawingGroup(opaque: true).scaleEffect(1.12).blur(radius: 30).opacity(0.24).clipped()
-        }
-        RewardVeil().opacity(0.82)
-        LinearGradient(
-          colors: [.black.opacity(0.60), Color.black.opacity(0.12), .black.opacity(0.62)],
-          startPoint: .topLeading, endPoint: .bottomTrailing)
-        VStack(alignment: .leading, spacing: 0) {
+      VStack(alignment: .leading, spacing: 0) {
           HStack {
             Text("MOMENTUM / DAILY RECORD").font(
               .system(size: 10, weight: .medium, design: .monospaced)
@@ -1290,10 +1404,7 @@ struct LockedRecapReward: View {
             Rectangle().fill(Color.white.opacity(0.07))
             Rectangle().fill(Color.white.opacity(0.07))
           }.frame(height: 2).padding(.top, 8)
-        }.padding(geo.size.width < 480 ? 18 : 28)
-      }.clipShape(RoundedRectangle(cornerRadius: 13)).overlay(
-        RoundedRectangle(cornerRadius: 13).strokeBorder(
-          earned ? reportGreen.opacity(0.33) : Color.white.opacity(0.10)))
+      }.padding(geo.size.width < 480 ? 18 : 28)
     }.aspectRatio(16 / 9, contentMode: .fit).environment(\.colorScheme, .dark).accessibilityElement(
       children: .contain)
   }
@@ -1304,6 +1415,7 @@ struct InlineRewardCard: View, Animatable {
   let r: DailyReport
   var clip: Clip? = nil
   var poster: NSImage? = nil
+  var blurPoster: NSImage? = nil
   var earned: Bool
   var opened: Bool
   var progress: Double
@@ -1316,46 +1428,31 @@ struct InlineRewardCard: View, Animatable {
     get { progress }
     set { progress = newValue }
   }
+  // The actual reward gate also governs this presentation. Never instantiate
+  // the live player or post-reveal stats from a stale opened preference.
+  private var authorized: Bool { earned && opened }
+  private var reveal: Double { authorized ? progress : 0 }
   var body: some View {
     ZStack {
-      if opened {
+      if authorized {
         RecapCardDisplay(
           r: r, clip: clip, muted: muted, paused: paused, showStats: !videoOnly, poster: poster)
-        // Never blur the native AVPlayerLayer itself: the still is
-        // SwiftUI-native so animation is consistent and smooth.
-        RecapCardDisplay(r: r, showStats: !videoOnly, poster: poster)
-          .drawingGroup(opaque: true, colorMode: .nonLinear)
-          .scaleEffect(1 + 0.06 * max(0, 1 - progress))
-          .blur(radius: CGFloat(22 * max(0, 1 - progress)), opaque: false)
-          .mask { RewardWaveMask(progress: progress) }
-          .allowsHitTesting(false).accessibilityHidden(true)
-        RecapCardShutter(progress: progress).allowsHitTesting(false).accessibilityHidden(true)
       }
-      LockedRecapReward(
-        r: r, earned: earned, action: action, unlock: unlock, poster: earned ? poster : nil
-      )
-      .opacity(opened ? max(0, 1 - progress * 3.5) : 1)
-      .disabled(opened).allowsHitTesting(!opened).accessibilityHidden(opened)
+      // This opaque cached blur is exactly the same surface the user saw
+      // before unlocking. No duplicate recap, scale mismatch or black flash.
+      LockedRewardSurface(poster: earned ? blurPoster : nil)
+        .mask { RewardWaveMask(progress: reveal) }
+        .allowsHitTesting(false).accessibilityHidden(true)
+      // One layer only: the same particles stay alive behind the lock copy,
+      // then are pushed out as the front passes through their original pixels.
+      RewardVeil(progress: reveal)
+      LockedRecapReward(r: r, earned: earned, action: action, unlock: unlock)
+        .opacity(authorized ? max(0, 1 - reveal * 5.2) : 1)
+        .disabled(authorized).allowsHitTesting(!authorized).accessibilityHidden(authorized)
     }.aspectRatio(16 / 9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 13))
-      .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(hairline))
-  }
-}
-struct RecapCardShutter: View, Animatable {
-  var progress: Double
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  var animatableData: Double {
-    get { progress }
-    set { progress = newValue }
-  }
-  var body: some View {
-    ZStack {
-      Color(hex: "101513").opacity(0.43).mask { RewardWaveMask(progress: progress) }
-      if reduceMotion {
-        RewardVeil().opacity(max(0, 1 - progress))
-      } else {
-        RewardVeil(progress: progress)
-      }
-    }
+      .overlay(
+        RoundedRectangle(cornerRadius: 13).strokeBorder(
+          authorized ? hairline : (earned ? reportGreen.opacity(0.33) : Color.white.opacity(0.10))))
   }
 }
 /// Fits the fixed export canvas to the current content width without clipping.

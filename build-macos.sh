@@ -7,7 +7,7 @@ fi
 command -v swiftc >/dev/null || { echo "Install Xcode Command Line Tools."; exit 1; }
 [[ -x "${MOMENTUM_BUILD_PYTHON:-.venv/bin/python}" ]] || { echo "Create .venv with Python 3.12 before building (see README)."; exit 1; }
 mkdir -p build/Momentum.app/Contents/{MacOS,Resources}
-sources=(Momentum DailyRecap ProjectHistory ProgressScreen MusicLibrary NotesWorkspace CalendarScreen Appearance LocalMath MathNoteEditor RecordMedia RecordEditor SavingsGoal NoteEditorTools MomentumL10n ResearchCanvas RecurringTasks XIntegration)
+sources=(Momentum DailyRecap ProjectHistory ProgressScreen MusicLibrary NotesWorkspace CalendarScreen Appearance LocalMath MathNoteEditor RecordMedia RecordEditor SavingsGoal NoteEditorTools MomentumL10n ResearchCanvas RecurringTasks XIntegration ReleasePolicy ProjectSupport)
 files=()
 for name in "${sources[@]}"; do files+=("native/$name.swift"); done
 swiftc -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 "${files[@]}" -o build/Momentum.app/Contents/MacOS/Momentum

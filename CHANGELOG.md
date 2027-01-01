@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.54-beta.1
+
+- Daily recap uses a coordinated, live particle reveal with reduced-motion support.
+- Optional project support panel offers preset and custom amounts. Payments are not connected.
+- A background GitHub release check alerts users to compatible new versions and opens the official website. Updates are never downloaded or installed automatically.
+
 ## 0.9.53-beta.1
 
 First public release candidate.

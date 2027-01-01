@@ -43,6 +43,7 @@ Momentum is a native personal workspace designed around one thing: making progre
 - **Apple integration.** With explicit permission, sync selected calendar events and reminders to your chosen Apple lists.
 - **Notes that calculate.** Lists, attachments, inline maths, rich editing and links to records.
 - **Daily recap.** Complete tasks, reveal your earned recap, use your own soundtrack and footage, or export the result.
+- **Updates.** Momentum checks the public release list and links to the official website when a compatible update is available. You choose when to download and install it.
 - **Your data, your computer.** A local SQLite workspace with a loopback-only authenticated API. No account is required for basic use.
 
 ## Install Momentum

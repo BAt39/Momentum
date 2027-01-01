@@ -815,6 +815,7 @@ struct RootView: View {
   @StateObject var store = Store()
   @StateObject var clock = FocusClock()
   @StateObject var calendarSync = CalendarSync()
+  @StateObject private var releaseMonitor = ReleaseUpdateMonitor.shared
   @State var selection: String? = "today"
   @AppStorage("momentum.x.profile.v1") private var xProfileData = Data()
   @AppStorage(MomentumXLocalProfile.storageKey) private var localXHandle = ""
@@ -843,6 +844,7 @@ struct RootView: View {
   @State var projectEditor: ProjectRequest?
   @State var versionProject: Project?
   @State var searching = false
+  @State private var showSupport = false
   @State var capture = false
   @State var focus = false
   @State var playing: PlayerRequest?
@@ -880,7 +882,8 @@ struct RootView: View {
         focusText: clock.value.began != nil || clock.used > 0
           ? mediaTime(Double(clock.remaining)) : nil, search: { searching = true },
         capture: { capture = true }, newProject: { projectEditor = ProjectRequest() },
-        openFocus: { focus = true }, experimentsEnabled: experimentsEnabled
+        openFocus: { focus = true }, experimentsEnabled: experimentsEnabled,
+        updateTag: releaseMonitor.availableTag, openSupport: { showSupport = true }
       )
       .navigationTitle("")
       .navigationSplitViewColumnWidth(min: 205, ideal: 222, max: 258)
@@ -889,7 +892,7 @@ struct RootView: View {
       ZStack {
         WorkspaceBackdrop().ignoresSafeArea()
         if current == "help" {
-          ProjectHelpScreen(navigate: { navigate($0) }).frame(
+          ProjectHelpScreen(releaseMonitor: releaseMonitor, openSupport: { showSupport = true }, navigate: { navigate($0) }).frame(
             maxWidth: .infinity, maxHeight: .infinity)
         } else if let s = store.snapshot {
           Group {
@@ -909,7 +912,7 @@ struct RootView: View {
             } else if current == "settings" {
               SettingsScreen(
                 store: store, calendarSync: calendarSync, section: settingsTab,
-                onSectionChange: { settingsTab = $0 })
+                onSectionChange: { settingsTab = $0 }, releaseMonitor: releaseMonitor)
             } else if current == "notes" {
               NotesWorkspace(store: store, s: s, openEntry: { editor = EntryRequest(entry: $0) })
             } else if current == "calendar" {
@@ -979,6 +982,12 @@ struct RootView: View {
     .preferredColorScheme(theme == "light" ? .light : .dark)
     .frame(minWidth: 800, minHeight: 550)
     .task {
+      while !Task.isCancelled {
+        await releaseMonitor.check()
+        do { try await Task.sleep(for: .seconds(30 * 60)) } catch { break }
+      }
+    }
+    .task {
       await store.refresh()
       await store.syncInterfaceLanguage(interfaceLanguage)
       store.prewarmFocus()
@@ -1028,6 +1037,7 @@ struct RootView: View {
         })
     }
     .momentumSheet(isPresented: $capture) { CaptureEditor(store: store) }
+    .momentumSheet(isPresented: $showSupport) { ProjectSupportPanel(close: { showSupport = false }) }
     .momentumSheet(isPresented: $searching) {
       SearchPalette(
         store: store,
@@ -1098,6 +1108,9 @@ struct MomentumSidebar: View {
   let newProject: () -> Void
   let openFocus: () -> Void
   var experimentsEnabled = false
+  var updateTag: String? = nil
+  var openSupport: () -> Void = {}
+  @Environment(\.openURL) private var openURL
   @Namespace private var indicator
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   private var current: String { selection ?? "today" }
@@ -1137,6 +1150,26 @@ struct MomentumSidebar: View {
           row("help", helpCopy("О проекте", "About & help"), "questionmark.circle")
         }.padding(.horizontal, 12).padding(.top, 3).padding(.bottom, 12)
       }.momentumScrollEdge()
+      Button(action: openSupport) {
+        HStack(spacing: 10) {
+          Image(systemName: "heart").font(.system(size: 12, weight: .medium)).foregroundStyle(accent).frame(width: 19)
+          Text(helpCopy("Поддержать проект", "Support the project")).font(.system(size: 12.5, weight: .medium))
+          Spacer(minLength: 0)
+        }.foregroundStyle(muted).padding(.horizontal, 11).frame(height: 32).contentShape(Rectangle())
+      }.buttonStyle(SidebarRoutePress()).padding(.horizontal, 12).padding(.bottom, 7)
+      if let updateTag {
+        Button { openURL(MomentumPublicLinks.website) } label: {
+          HStack(spacing: 9) {
+            Image(systemName: "arrow.down.circle").foregroundStyle(accent)
+            VStack(alignment: .leading, spacing: 3) {
+              Text(helpCopy("Есть обновление", "Update available")).font(.system(size: 12, weight: .semibold))
+              Text(updateTag).font(.caption2).monospacedDigit().foregroundStyle(muted)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "arrow.up.right").font(.system(size: 10)).foregroundStyle(muted)
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }.buttonStyle(MomentumGlassStyle()).padding(.horizontal, 12).padding(.bottom, 10)
+      }
       if let focusText {
         Line().padding(.horizontal, 12)
         Button(action: openFocus) {
@@ -3902,6 +3935,7 @@ struct SettingsScreen: View {
   @State var section = "telegram"
   @State var localError: String?
   var onSectionChange: (String) -> Void = { _ in }
+  var releaseMonitor: ReleaseUpdateMonitor? = nil
   var tg: Telegram? { store.snapshot?.telegram }
   var body: some View {
     ScrollView {
@@ -4206,9 +4240,10 @@ struct SettingsScreen: View {
         Button(L("Экспортировать…")) { store.export() }.buttonStyle(MomentumGlassStyle())
       }
       Line()
-      LabeledContent(
-        L("Версия"),
-        value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Momentum")
+      if let releaseMonitor { ReleaseStatusPanel(monitor: releaseMonitor) }
+      else {
+        LabeledContent(L("Версия"), value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Momentum")
+      }
     }
   }
 }
@@ -4396,14 +4431,18 @@ struct ProjectHelpScreen: View {
   @State private var openQuestions: Set<String>
   var navigate: (String) -> Void
   var version: String
+  var releaseMonitor: ReleaseUpdateMonitor?
+  var openSupport: (() -> Void)?
   init(
     initialSection: String = "about", initialQuery: String = "", initialExpanded: Set<String> = [],
-    version: String? = nil, navigate: @escaping (String) -> Void
+    version: String? = nil, releaseMonitor: ReleaseUpdateMonitor? = nil, openSupport: (() -> Void)? = nil, navigate: @escaping (String) -> Void
   ) {
     _section = State(initialValue: initialSection)
     _query = State(initialValue: initialQuery)
     _openQuestions = State(initialValue: initialExpanded)
     self.navigate = navigate
+    self.releaseMonitor = releaseMonitor
+    self.openSupport = openSupport
     self.version =
       version
       ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
@@ -4478,6 +4517,9 @@ struct ProjectHelpScreen: View {
           }
         }.font(.system(size: 12)).foregroundStyle(.secondary)
       }
+      Line()
+      if let releaseMonitor { ReleaseStatusPanel(monitor: releaseMonitor); Line() }
+      ProjectSupportAction(openSupport: openSupport)
       Line()
       VStack(alignment: .leading, spacing: 15) {
         Text(helpCopy("Начни с одного действия", "Start with one move")).font(
