@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.55-beta.1
+
+- Creator support now uses the same understated navigation style as the rest of the sidebar.
+
 ## 0.9.54-beta.1
 
 - Daily recap uses a coordinated, live particle reveal with reduced-motion support.

@@ -159,16 +159,14 @@ struct ProjectSupportButton: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: 10) {
-        Image(systemName: "heart").font(.system(size: 14, weight: .medium)).foregroundStyle(accent)
+        Image(systemName: "heart").font(.system(size: 13, weight: .medium))
+          .frame(width: 19).foregroundStyle(uiTone.opacity(0.50))
         Text(releaseCopy("Поддержать автора", "Support the creator"))
-          .font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+          .font(.system(size: 13, weight: .medium)).foregroundStyle(uiTone.opacity(0.72)).lineLimit(1)
         Spacer(minLength: 4)
-        Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(muted)
-      }
-      .foregroundStyle(uiTone).padding(.horizontal, 12).frame(height: 40)
-      .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+      }.padding(.horizontal, 11).frame(height: 32).contentShape(Rectangle())
     }
-    .buttonStyle(MomentumGlassStyle())
+    .buttonStyle(SidebarRoutePress())
     .accessibilityLabel(releaseCopy("Поддержать автора", "Support the creator"))
   }
 }

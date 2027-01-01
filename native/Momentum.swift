@@ -1150,7 +1150,8 @@ struct MomentumSidebar: View {
           row("help", helpCopy("О проекте", "About & help"), "questionmark.circle")
         }.padding(.horizontal, 12).padding(.top, 3).padding(.bottom, 12)
       }.momentumScrollEdge()
-      ProjectSupportButton(action: openSupport).padding(.horizontal, 12).padding(.bottom, 10)
+      Line().padding(.horizontal, 22).padding(.bottom, 5)
+      ProjectSupportButton(action: openSupport).padding(.horizontal, 12).padding(.bottom, 8)
       if let updateTag {
         Button { openURL(MomentumPublicLinks.website) } label: {
           HStack(spacing: 9) {
@@ -1222,7 +1223,7 @@ struct MomentumSidebar: View {
       .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: selected)
   }
 }
-private struct SidebarRoutePress: ButtonStyle {
+struct SidebarRoutePress: ButtonStyle {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
