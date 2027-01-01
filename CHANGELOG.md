@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.53-beta.1
+
+First public release candidate.
+
+- Installer includes the core CPython and NumPy runtime only, with their license notices.
+- Optional offline speech recognition can be installed into a separate user-owned voice environment; existing text and attachment capture remain available.
+- No media, models, personal data or bundled FFmpeg/PyAV codec libraries.
+- New Finder disk-image installation presentation.
+
 ## 0.9.52-beta.1
 
 First private macOS distribution.

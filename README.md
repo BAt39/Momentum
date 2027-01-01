@@ -7,7 +7,7 @@
 <p align="center">
   <img alt="macOS 26+" src="https://img.shields.io/badge/macOS-26%2B-111111?style=flat-square">
   <img alt="SwiftUI" src="https://img.shields.io/badge/SwiftUI-native-121715?style=flat-square">
-  <img alt="Private beta" src="https://img.shields.io/badge/release-0.9.52_beta-9fc9b2?style=flat-square">
+  <img alt="Public beta" src="https://img.shields.io/badge/release-0.9.53_beta-9fc9b2?style=flat-square">
   <img alt="Local-first" src="https://img.shields.io/badge/local--first-SQLite-111111?style=flat-square">
 </p>
 
@@ -46,11 +46,11 @@ Momentum is a native personal workspace designed around one thing: making progre
 
 ## Install Momentum
 
-**[Download the macOS beta (DMG)](https://github.com/BAt39/Momentum/releases/tag/v0.9.52-beta.1)** · Apple Silicon · macOS 26+
+**[Download the macOS beta (DMG)](https://github.com/BAt39/Momentum/releases/tag/v0.9.53-beta.1)** · Apple Silicon · macOS 26+
 
-Open the disk image, drag Momentum into Applications, then launch it. The installer includes the local Python backend and starts with an empty workspace. The private beta is ad-hoc signed, not Apple-notarized. macOS may require approval in Privacy & Security.
+Open the disk image, drag Momentum into Applications, then launch it. The installer includes the local Python backend and starts with an empty workspace. The beta is ad-hoc signed, not Apple-notarized. macOS may require approval in Privacy & Security.
 
-Video editing and export require FFmpeg/ffprobe (Homebrew supported). Offline dictation additionally needs a compatible local Whisper model. No private media or model weights are bundled.
+Video editing and export require FFmpeg/ffprobe (Homebrew supported). Offline dictation is an optional, separately installed feature; basic Telegram capture works without it. No private media or model weights are bundled.
 
 ## Build from source
 
@@ -71,7 +71,14 @@ The source build runs from its checkout directory. The DMG build runs from Appli
 ### Optional connections
 
 1. **Telegram:** Create your own bot in BotFather. Open Momentum Settings → Connections. Enter your bot token and complete the private owner pairing. The setup applies Momentum branding.
-2. **Voice:** Install optional requirements from `requirements-voice.txt`, and place an authorized local CTranslate2 Whisper model under `models/whisper-small/` for the source build, or `~/Library/Application Support/Momentum/models/whisper-small/` for the installed app. No model is downloaded automatically.
+2. **Voice:** The public DMG leaves speech recognition libraries out. For an installed app, create a separate Python 3.12 environment and install the optional dependencies yourself:
+
+   ```bash
+   python3.12 -m venv "$HOME/Library/Application Support/Momentum/voice-venv"
+   "$HOME/Library/Application Support/Momentum/voice-venv/bin/python" -m pip install -r requirements-voice.txt
+   ```
+
+   Place an authorized local CTranslate2 Whisper model under `~/Library/Application Support/Momentum/models/whisper-small/`, and install FFmpeg separately. The app automatically detects the environment and model. For source builds, install `requirements-voice.txt` into `.venv` instead and use `models/whisper-small/`. No model or speech dependencies are downloaded automatically.
 3. **Calendar & reminders:** Grant the requested macOS permissions and select your personal calendars/lists.
 4. **Media:** Import local files you have rights to use. Spotify links are bookmarks, not downloads. You supply both footage and audio.
 5. **X:** Paid API sign-in is disabled in this beta; direct connection is marked as coming soon.

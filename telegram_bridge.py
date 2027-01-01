@@ -1,6 +1,7 @@
 """Private Telegram long polling. No webhook or public HTTP port required."""
 
 import json, os, shlex, subprocess, time, urllib.request, urllib.parse, threading, hashlib, sys, contextlib
+from pathlib import Path
 import momentum as m
 from telegram_l10n import tr, error_text, priority_label, report_words, language
 import telegram_config as tc
@@ -149,7 +150,7 @@ def transcribe(att):
         MOMENTUM_VOICE_PROMPT="Momentum. "
         + ", ".join(p["name"] for p in m.projects())[:300],
     )
-    if (m.ROOT / "python" / "bin" / "python3.12").is_file():
+    if Path(args[0]) == m.ROOT / "python" / "bin" / "python3.12":
         env["PYTHONHOME"] = str(m.ROOT / "python")
     result = subprocess.run(
         args, capture_output=True, text=True, timeout=240, check=True, env=env

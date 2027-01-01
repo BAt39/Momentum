@@ -220,12 +220,13 @@ def model_path():
 
 
 def voice_python():
-    for path in (
-        m.ROOT / "python" / "bin" / "python3.12",
-        m.ROOT / ".venv" / "bin" / "python",
-    ):
-        if path.is_file():
-            return path
+    # The public installer ships only the core runtime. A user-installed
+    # voice environment stays outside the signed app and survives updates.
+    for root in (m.DATA.parent / "voice-venv", m.ROOT / ".venv", m.ROOT / "python"):
+        python = root / "bin" / ("python3.12" if root.name == "python" else "python")
+        packages = root / "lib" / "python3.12" / "site-packages"
+        if python.is_file() and (packages / "faster_whisper" / "__init__.py").is_file():
+            return python
     return None
 
 

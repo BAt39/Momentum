@@ -644,6 +644,7 @@ private let momentumEnglish: [String: String] = [
   "Разложить на записи": "Organize into records",
   "Распознать заново": "Transcribe again",
   "Распознаю голос…": "Transcribing voice…",
+  "Для голосового ввода установи дополнительные зависимости и локальную модель. Инструкция — в README.": "Voice input requires optional dependencies and a local model. See the README for setup.",
   "Расположение": "Position",
   "Распределение дохода": "Income allocation",
   "Рассчитай маршрут, а не просто сумму.": "Plan the route, not just the amount.",

@@ -4098,6 +4098,10 @@ struct SettingsScreen: View {
           systemImage: tg?.voice == true ? "checkmark.circle.fill" : "exclamationmark.circle"
         ).foregroundStyle(tg?.voice == true ? accent : .orange)
       }
+      if tg?.voice != true {
+        Text(L("Для голосового ввода установи дополнительные зависимости и локальную модель. Инструкция — в README."))
+          .font(.caption).foregroundStyle(.secondary)
+      }
       Line()
       MomentumDropdown(
         title: L("Язык"), selection: $lang,
