@@ -4,6 +4,7 @@
 
 <h1 align="center">Momentum.</h1>
 <p align="center"><b>Do the work. Earn the moment.</b></p>
+<p align="center"><a href="https://bat39.github.io/momentum-website/"><b>Website</b></a> · <a href="https://github.com/BAt39/Momentum/releases">Releases</a></p>
 <p align="center">
   <img alt="macOS 26+" src="https://img.shields.io/badge/macOS-26%2B-111111?style=flat-square">
   <img alt="SwiftUI" src="https://img.shields.io/badge/SwiftUI-native-121715?style=flat-square">
