@@ -38,3 +38,9 @@ __pycache__/
 *.mkv
 
 /.venv-dmg/
+
+# Local experiment toolchain, binaries and benchmark artifacts.
+/lab/.toolchain/
+/lab/.cache/
+/lab/bin/
+/lab/results/local/

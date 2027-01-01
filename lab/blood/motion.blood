@@ -1,0 +1,96 @@
+namespace momentum_lab
+
+// The same crop-aware motion test used by motion_quality.py.
+// stdin is packed RGB24 (192 × 108); stdout is a list of anchor changes.
+const WIDTH: u64 = 192
+const HEIGHT: u64 = 108
+const PIXELS: u64 = 20736
+const FRAME_BYTES: u64 = 62208
+const MAX_FRAMES: u64 = 240
+
+fn delta(a: u8, b: u8) -> u8 {
+    if a >= b { a - b } else { b - a }
+}
+
+fn nearby(d: [u8], p: u64, x: u64, y: u64, limit: u8) -> bool {
+    (x > 0 && d[p - 1] >= limit) ||
+    (x + 1 < WIDTH && d[p + 1] >= limit) ||
+    (y > 0 && d[p - WIDTH] >= limit) ||
+    (y + 1 < HEIGHT && d[p + WIDTH] >= limit)
+}
+
+fn changed(first: [u8], last: [u8], mut d: Vec<u8>) -> bool {
+    for p in 0..PIXELS {
+        let i = p * 3
+        let a = delta(first[i], last[i])
+        let b = delta(first[i + 1], last[i + 1])
+        let c = delta(first[i + 2], last[i + 2])
+        d[p] = std.num.max(a, std.num.max(b, c))
+    }
+    for ty in 0..9 {
+        for tx in 0..12 {
+            let strong: u64 = 0
+            let mild: u64 = 0
+            let sum: u64 = 0
+            for y in ty * 12..ty * 12 + 12 {
+                for x in tx * 16..tx * 16 + 16 {
+                    let p = y * WIDTH + x
+                    let v = d[p]
+                    sum += v.to_u64()
+                    if v >= 6 && nearby(d, p, x, y, 6) { strong += 1 }
+                    if v >= 4 && nearby(d, p, x, y, 4) { mild += 1 }
+                }
+            }
+            // Integer equivalents of mean >= .75 and mean >= .60.
+            if (strong >= 6 && sum >= 144) || (mild >= 18 && sum >= 116) {
+                return true
+            }
+        }
+    }
+    false
+}
+
+fn events(raw: [u8]) -> Vec<u64> {
+    let count = raw.len() / FRAME_BYTES
+    let ids: Vec<u64> = []
+    let scratch: Vec<u8> = Vec.filled(PIXELS, 0)
+    let anchor: u64 = 0
+    for i in 1..count {
+        let a = anchor * FRAME_BYTES
+        let b = i * FRAME_BYTES
+        if changed(raw[a..a + FRAME_BYTES], raw[b..b + FRAME_BYTES], mut scratch) {
+            ids.push(i)
+            anchor = i
+        }
+    }
+    ids
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let raw = std.sys.Stdio.read_all_bytes(FRAME_BYTES * MAX_FRAMES + 1)?
+        if raw.len() > FRAME_BYTES * MAX_FRAMES || raw.len() % FRAME_BYTES != 0 {
+            return 2
+        }
+        let out = std.bytes.Bytes.new()
+        for i in events(raw.view_of()) {
+            out.push_u64(i)
+            out.push_byte('\n')
+        }
+        std.sys.Stdio.write_out(out.view_of())?
+        0
+    }
+}
+
+test "identical frames remain still" {
+    let raw: Vec<u8> = Vec.filled(FRAME_BYTES * 3, 0)
+    assert events(raw).len() == 0
+}
+
+test "large coherent change creates an anchor" {
+    let raw: Vec<u8> = Vec.filled(FRAME_BYTES * 3, 0)
+    for i in FRAME_BYTES..FRAME_BYTES * 3 { raw[i] = 100 }
+    let ids = events(raw)
+    assert ids.len() == 1
+    assert ids[0] == 1
+}

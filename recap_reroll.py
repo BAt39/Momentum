@@ -4,7 +4,7 @@ No generative music, network downloads or automatic scheduled renders."""
 from pathlib import Path
 from array import array
 from datetime import date
-import math, json, random, re, statistics, subprocess, tempfile, threading, time, sys
+import math, json, os, random, re, statistics, subprocess, tempfile, threading, time, sys
 import momentum as m
 import render_edit as redit
 import edit_sound
@@ -51,6 +51,24 @@ def audio_envelopes(path):
         ],
         timeout=35,
     )
+    return pcm_envelopes(raw)
+
+
+def pcm_envelopes(raw):
+    # Lab-only acceleration; default behavior and the FFT path remain intact.
+    if os.environ.get("MOMENTUM_LAB_BLOOD") == "1":
+        try:
+            from lab.envelope_bridge import try_envelopes
+        except ImportError:
+            pass  # Release packages do not ship the Lab helper.
+        else:
+            experimental = try_envelopes(raw)
+            if experimental is not None:
+                return experimental
+    return python_pcm_envelopes(raw)
+
+
+def python_pcm_envelopes(raw):
     pcm = array("h")
     pcm.frombytes(raw)
     if sys.byteorder != "little":

@@ -1,0 +1,32 @@
+{
+  "machine": "arm64",
+  "os": "macOS-26.6.2-arm64-arm-64bit",
+  "rounds": 5,
+  "results": [
+    {
+      "seconds": 10,
+      "hops": 500,
+      "python_ms": 5.0,
+      "blood_ms": 2.79,
+      "speedup": 1.79,
+      "max_abs_error": 1.8318679906315083e-15
+    },
+    {
+      "seconds": 60,
+      "hops": 3000,
+      "python_ms": 30.45,
+      "blood_ms": 8.15,
+      "speedup": 3.74,
+      "max_abs_error": 1.8318679906315083e-15
+    },
+    {
+      "seconds": 180,
+      "hops": 9000,
+      "python_ms": 91.52,
+      "blood_ms": 21.55,
+      "speedup": 4.25,
+      "max_abs_error": 1.8318679906315083e-15
+    }
+  ],
+  "fallback_checks": "passed"
+}

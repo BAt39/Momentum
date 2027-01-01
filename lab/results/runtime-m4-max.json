@@ -1,0 +1,12 @@
+{
+  "python": {
+    "python_peak_mib": 38.66,
+    "child_peak_mib": 0.0,
+    "backend_ready_ms": 62.98
+  },
+  "blood_opt_in": {
+    "python_peak_mib": 38.94,
+    "child_peak_mib": 4.09,
+    "backend_ready_ms": 47.08
+  }
+}

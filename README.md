@@ -3,6 +3,8 @@
 </p>
 
 <h1 align="center">Momentum.</h1>
+
+> **Experimental branch: Momentum Lab / Blood 01.** This is a source-only research branch; the normal public beta is unchanged. Read [the experiment, results and reproduction guide](lab/README.md) before building.
 <p align="center"><b>Do the work. Earn the moment.</b></p>
 <p align="center"><a href="https://bat39.github.io/momentum-website/"><b>Website</b></a> · <a href="https://github.com/BAt39/Momentum/releases">Releases</a></p>
 <p align="center">

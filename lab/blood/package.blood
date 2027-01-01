@@ -1,0 +1,5 @@
+Package {
+    name: "momentum_lab"
+    version: "0.1.0"
+    entry: "momentum_lab.main"
+}

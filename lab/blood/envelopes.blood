@@ -1,0 +1,67 @@
+namespace momentum_lab.envelopes
+
+// Legacy rhythm fallback: 12 kHz signed 16-bit mono PCM, 240 samples per hop.
+// Binary output per hop is bass, wide, onset (three little-endian f64 values).
+const HOP: u64 = 240
+const MAX_BYTES: u64 = 11520000
+
+fn sample(raw: [u8], i: u64) -> f64 {
+    let v = raw[i].to_u64() + raw[i + 1].to_u64() * 256
+    if v >= 32768 { v.to_f64() - 65536.0 } else { v.to_f64() }
+}
+
+fn encode(raw: [u8]) -> std.bytes.Bytes {
+    let n = raw.len() / (HOP * 2)
+    let bass: Vec<f64> = Vec.with_capacity(n)
+    let wide: Vec<f64> = Vec.with_capacity(n)
+    let low: f64 = 0.0
+    for hop in 0..n {
+        let lo: f64 = 0.0
+        let hi: f64 = 0.0
+        for j in 0..HOP {
+            let v = sample(raw, (hop * HOP + j) * 2)
+            low += 0.074 * (v - low)
+            lo += low * low
+            hi += v * v
+        }
+        bass.push(std.f64.log1p(std.f64.sqrt(lo / 240.0)))
+        wide.push(std.f64.log1p(std.f64.sqrt(hi / 240.0)))
+    }
+    let out = std.bytes.Bytes.with_capacity(n * 24)
+    for i in 0..n {
+        let onset: f64 = 0.0
+        if i >= 4 {
+            let a = std.num.max(0.0, bass[i] - (bass[i-4] + bass[i-3] + bass[i-2] + bass[i-1]) / 4.0)
+            let b = std.num.max(0.0, wide[i] - (wide[i-4] + wide[i-3] + wide[i-2] + wide[i-1]) / 4.0)
+            onset = a * 0.70 + b * 0.30
+        }
+        out.push_u64_le(std.f64.to_bits(bass[i]))
+        out.push_u64_le(std.f64.to_bits(wide[i]))
+        out.push_u64_le(std.f64.to_bits(onset))
+    }
+    out
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let input = std.sys.Stdio.read_all_bytes(MAX_BYTES + 1)?
+        if input.len() > MAX_BYTES || input.len() % 2 != 0 { return 2 }
+        let output = encode(input.view_of())
+        std.sys.Stdio.write_out(output.view_of())?
+        0
+    }
+}
+
+test "signed little endian extremes" {
+    let raw: Vec<u8> = [0, 128, 255, 127, 255, 255]
+    assert sample(raw, 0) == -32768.0
+    assert sample(raw, 2) == 32767.0
+    assert sample(raw, 4) == -1.0
+}
+
+test "silence and an incomplete hop" {
+    let raw: Vec<u8> = Vec.filled(HOP * 2 + 2, 0)
+    let output = encode(raw)
+    assert output.len() == 24
+    for b in output.view_of() { assert b == 0 }
+}

@@ -1,0 +1,61 @@
+{
+  "machine": "arm64",
+  "os": "macOS-26.6.2-arm64-arm-64bit",
+  "rounds": 5,
+  "results": [
+    {
+      "case": "still",
+      "frames": 75,
+      "moving": false,
+      "events": 0,
+      "python_ms": 13.54,
+      "blood_ms": 17.2,
+      "speedup": 0.79
+    },
+    {
+      "case": "codec_like_noise",
+      "frames": 75,
+      "moving": false,
+      "events": 0,
+      "python_ms": 13.45,
+      "blood_ms": 16.76,
+      "speedup": 0.8
+    },
+    {
+      "case": "local_motion",
+      "frames": 75,
+      "moving": true,
+      "events": 74,
+      "python_ms": 13.34,
+      "blood_ms": 18.35,
+      "speedup": 0.73
+    },
+    {
+      "case": "frozen_tail",
+      "frames": 75,
+      "moving": false,
+      "events": 32,
+      "python_ms": 13.87,
+      "blood_ms": 18.67,
+      "speedup": 0.74
+    },
+    {
+      "case": "low_fps",
+      "frames": 75,
+      "moving": true,
+      "events": 14,
+      "python_ms": 13.58,
+      "blood_ms": 17.22,
+      "speedup": 0.79
+    },
+    {
+      "case": "random",
+      "frames": 75,
+      "moving": true,
+      "events": 74,
+      "python_ms": 13.46,
+      "blood_ms": 15.92,
+      "speedup": 0.84
+    }
+  ]
+}
