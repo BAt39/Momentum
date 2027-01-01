@@ -154,44 +154,65 @@ struct ProjectSupportAction: View {
   }
 }
 
+struct ProjectSupportButton: View {
+  var action: () -> Void
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 10) {
+        Image(systemName: "heart").font(.system(size: 14, weight: .medium)).foregroundStyle(accent)
+        Text(releaseCopy("Поддержать автора", "Support the creator"))
+          .font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+        Spacer(minLength: 4)
+        Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(muted)
+      }
+      .foregroundStyle(uiTone).padding(.horizontal, 12).frame(height: 40)
+      .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+    }
+    .buttonStyle(MomentumGlassStyle())
+    .accessibilityLabel(releaseCopy("Поддержать автора", "Support the creator"))
+  }
+}
+
 struct ProjectSupportPanel: View {
   var close: () -> Void
   @Environment(\.openURL) private var openURL
-  @State private var preset = 5
-  @State private var customAmount = ""
-  private var amount: Int? { preset == 0 ? MomentumPublicLinks.supportCents(customAmount) : preset * 100 }
+  @State private var enteredAmount = "5"
+  private var amount: Int? { MomentumPublicLinks.supportCents(enteredAmount) }
+  private let panelTone = Color(hex: "E9ECE9")
   var body: some View {
     VStack(alignment: .leading, spacing: 19) {
-      MomentumModalHeader(title: releaseCopy("Поддержать Momentum", "Support Momentum"), close: close)
-      VStack(alignment: .leading, spacing: 7) {
-        Text(releaseCopy("Делаем Momentum лучше.", "Make Momentum better.")).font(.system(size: 26, weight: .semibold)).tracking(-0.7)
-        Text(releaseCopy("Если проект помогает тебе, можешь поддержать его развитие. Все функции остаются бесплатными.",
-          "If this project helps you, you can support its development. Every feature remains free."))
-          .font(.system(size: 13.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-      }
-      HStack(spacing: 10) {
-        ForEach([1, 5, 10, 0], id: \.self) { value in
-          Button { preset = value } label: {
-            HStack(spacing: 5) {
-              Text(value == 0 ? releaseCopy("Своя", "Custom") : "$\(value)")
-              if preset == value { Image(systemName: "checkmark").font(.system(size: 9, weight: .semibold)) }
-            }.font(.system(size: 14, weight: .medium)).frame(maxWidth: .infinity, minHeight: 40)
-              .background(preset == value ? accent.opacity(0.10) : surface, in: RoundedRectangle(cornerRadius: 9))
-              .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(preset == value ? accent.opacity(0.5) : hairline))
-              .foregroundStyle(preset == value ? accent : uiTone.opacity(0.9))
-          }.buttonStyle(.plain).accessibilityAddTraits(preset == value ? .isSelected : [])
+      MomentumModalHeader(title: releaseCopy("Поддержать автора", "Support the creator"), close: close)
+      Text(releaseCopy("Momentum бесплатен. Если он помогает тебе, можешь поддержать его развитие.",
+        "Momentum is free. If it helps you, you can support its development."))
+        .font(.system(size: 13)).foregroundStyle(Color(hex: "A6ABA7"))
+        .fixedSize(horizontal: false, vertical: true)
+      HStack(spacing: 0) {
+        ForEach([1, 5, 10], id: \.self) { value in
+          Button { enteredAmount = String(value) } label: {
+            Text("$\(value)").font(.system(size: 18, weight: .medium)).frame(maxWidth: .infinity, minHeight: 44)
+              .foregroundStyle(amount == value * 100 ? panelTone : Color(hex: "939895"))
+              .overlay(alignment: .bottom) {
+                Capsule().fill(amount == value * 100 ? Color(hex: "A6CCB2") : .clear).frame(width: 38, height: 2)
+              }
+              .contentShape(Rectangle())
+          }.buttonStyle(.plain).accessibilityAddTraits(amount == value * 100 ? .isSelected : [])
         }
+      }.overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }
+      VStack(alignment: .leading, spacing: 8) {
+        HStack {
+          Text(releaseCopy("Сумма", "Amount")); Spacer(); Text("USD")
+        }.font(.caption).foregroundStyle(Color(hex: "A6ABA7"))
+        HStack(spacing: 10) {
+          Text("$").foregroundStyle(Color(hex: "969B97"))
+          TextField("0.00", text: $enteredAmount).textFieldStyle(.plain).foregroundStyle(panelTone)
+            .font(.system(size: 20, weight: .medium, design: .monospaced))
+            .accessibilityLabel(releaseCopy("Сумма в USD", "Amount in USD"))
+        }.padding(12).background(Color(hex: "08090A"), in: RoundedRectangle(cornerRadius: 9))
+          .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.white.opacity(0.12)))
       }
-      if preset == 0 {
-        VStack(alignment: .leading, spacing: 6) {
-          TextField(releaseCopy("Сумма в USD", "Amount in USD"), text: $customAmount).textFieldStyle(.roundedBorder)
-          Text(releaseCopy("От $1 до $10 000, до двух знаков после запятой.", "From $1 to $10,000, up to two decimal places."))
-            .font(.caption).foregroundStyle(.secondary)
-        }
-      }
-      Label(releaseCopy("Приём платежей пока не подключён. Деньги не будут списаны; откроется только страница поддержки.",
-        "Payments aren't set up yet. Nothing will be charged; only the support page will open."), systemImage: "info.circle")
-        .font(.caption).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+      Text(amount == nil ? releaseCopy("Введите сумму от $1 до $10 000.", "Enter an amount from $1 to $10,000.") :
+        releaseCopy("Платежи пока недоступны. Списаний не будет.", "Payments coming soon. No charge."))
+        .font(.caption).foregroundStyle(Color(hex: "969B97"))
       Line()
       HStack {
         Button(releaseCopy("Не сейчас", "Not now"), action: close).keyboardShortcut(.cancelAction).buttonStyle(MomentumGlassStyle())
@@ -202,6 +223,7 @@ struct ProjectSupportPanel: View {
         } label: { Label(releaseCopy("На сайт", "Visit website"), systemImage: "arrow.up.right") }
           .buttonStyle(MomentumPrimaryStyle()).disabled(amount == nil)
       }
-    }.padding(28).frame(width: 470).background(ink)
+    }.padding(25).frame(width: 414).foregroundStyle(panelTone)
+      .background(Color(hex: "0B0C0D")).environment(\.colorScheme, .dark)
   }
 }

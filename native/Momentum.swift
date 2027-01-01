@@ -1150,13 +1150,7 @@ struct MomentumSidebar: View {
           row("help", helpCopy("О проекте", "About & help"), "questionmark.circle")
         }.padding(.horizontal, 12).padding(.top, 3).padding(.bottom, 12)
       }.momentumScrollEdge()
-      Button(action: openSupport) {
-        HStack(spacing: 10) {
-          Image(systemName: "heart").font(.system(size: 12, weight: .medium)).foregroundStyle(accent).frame(width: 19)
-          Text(helpCopy("Поддержать проект", "Support the project")).font(.system(size: 12.5, weight: .medium))
-          Spacer(minLength: 0)
-        }.foregroundStyle(muted).padding(.horizontal, 11).frame(height: 32).contentShape(Rectangle())
-      }.buttonStyle(SidebarRoutePress()).padding(.horizontal, 12).padding(.bottom, 7)
+      ProjectSupportButton(action: openSupport).padding(.horizontal, 12).padding(.bottom, 10)
       if let updateTag {
         Button { openURL(MomentumPublicLinks.website) } label: {
           HStack(spacing: 9) {
