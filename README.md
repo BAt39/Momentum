@@ -8,7 +8,7 @@
 <p align="center">
   <img alt="macOS 26+" src="https://img.shields.io/badge/macOS-26%2B-111111?style=flat-square">
   <img alt="SwiftUI" src="https://img.shields.io/badge/SwiftUI-native-121715?style=flat-square">
-  <img alt="Public beta" src="https://img.shields.io/badge/release-0.9.53_beta-9fc9b2?style=flat-square">
+  <img alt="Public beta" src="https://img.shields.io/badge/release-0.9.54_beta-9fc9b2?style=flat-square">
   <img alt="Local-first" src="https://img.shields.io/badge/local--first-SQLite-111111?style=flat-square">
 </p>
 
@@ -48,7 +48,7 @@ Momentum is a native personal workspace designed around one thing: making progre
 
 ## Install Momentum
 
-**[Download the macOS beta (DMG)](https://github.com/BAt39/Momentum/releases/tag/v0.9.53-beta.1)** · Apple Silicon · macOS 26+
+**[Download the macOS beta (DMG)](https://github.com/BAt39/Momentum/releases/tag/v0.9.54-beta.1)** · Apple Silicon · macOS 26+
 
 Open the disk image, drag Momentum into Applications, then launch it. The installer includes the local Python backend and starts with an empty workspace. The beta is ad-hoc signed, not Apple-notarized. macOS may require approval in Privacy & Security.
 
